@@ -151,10 +151,6 @@ function AdminDashboardContent() {
   const [pImageFile, setPImageFile] =
     useState<File | null>(null);
 
-  const [pImageUrl, setPImageUrl] = useState("");
-  const [imageUploadType, setImageUploadType] =
-    useState<"url" | "file">("url");
-
   const [pImagePreview, setPImagePreview] =
     useState<string | null>(null);
 
@@ -353,9 +349,7 @@ function AdminDashboardContent() {
     setPPrice("");
 
     setPImageFile(null);
-    setPImageUrl("");
     setPImagePreview(null);
-    setImageUploadType("url");
 
     setProductFormError(null);
 
@@ -380,9 +374,6 @@ function AdminDashboardContent() {
     setPPrice(String(p.price));
 
     setPImageFile(null);
-    const isRemoteUrl = Boolean(p.image && (p.image.startsWith("http://") || p.image.startsWith("https://")));
-    setPImageUrl(isRemoteUrl ? p.image : "");
-    setImageUploadType(isRemoteUrl ? "url" : "file");
     setPImagePreview(
       p.image ? getImageUrl(p.image) : null
     );
@@ -473,14 +464,9 @@ function AdminDashboardContent() {
           "image",
           pImageFile
         );
-      } else if (pImageUrl.trim()) {
-        formData.append(
-          "image",
-          pImageUrl.trim()
-        );
       } else if (!editingProduct) {
         setProductFormError(
-          "Please provide a product image (paste an image URL or upload a file)."
+          "Please select a product image to upload."
         );
         setProductSubmitting(false);
         return;
@@ -2068,90 +2054,33 @@ function AdminDashboardContent() {
                 {/* Image */}
 
                 <div>
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
-                      Product Image *
-                    </label>
-                    <div className="flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold text-slate-600">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setImageUploadType("url");
-                          setPImagePreview(pImageUrl.trim() || (editingProduct ? getImageUrl(editingProduct.image) : null));
-                        }}
-                        className={`rounded-md px-2.5 py-1 transition ${
-                          imageUploadType === "url"
-                            ? "bg-white text-[#081F4D] shadow-sm"
-                            : "hover:text-slate-900"
-                        }`}
-                      >
-                        Image URL (Permanent)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setImageUploadType("file");
-                          if (pImageFile) {
-                            setPImagePreview(URL.createObjectURL(pImageFile));
-                          } else {
-                            setPImagePreview(editingProduct ? getImageUrl(editingProduct.image) : null);
-                          }
-                        }}
-                        className={`rounded-md px-2.5 py-1 transition ${
-                          imageUploadType === "file"
-                            ? "bg-white text-[#081F4D] shadow-sm"
-                            : "hover:text-slate-900"
-                        }`}
-                      >
-                        Upload File
-                      </button>
-                    </div>
-                  </div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Product Image *
+                  </label>
 
-                  {imageUploadType === "url" ? (
-                    <div className="mt-2">
-                      <input
-                        type="url"
-                        value={pImageUrl}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setPImageUrl(val);
-                          setPImagePreview(val.trim() || null);
-                        }}
-                        placeholder="Paste image link, e.g. https://... or Cloudinary link"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#081F4D] focus:bg-white focus:outline-none"
-                      />
-                      <p className="mt-1 text-[11px] text-slate-400">
-                        Paste any public image link (e.g. from Cloudinary, Imgur, manufacturer site).
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="mt-2">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                          const file =
-                            e.target
-                              .files?.[0] ||
-                            null;
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file =
+                        e.target
+                          .files?.[0] ||
+                        null;
 
-                          setPImageFile(
+                      setPImageFile(
+                        file
+                      );
+
+                      if (file) {
+                        setPImagePreview(
+                          URL.createObjectURL(
                             file
-                          );
-
-                          if (file) {
-                            setPImagePreview(
-                              URL.createObjectURL(
-                                file
-                              )
-                            );
-                          }
-                        }}
-                        className="w-full text-xs text-slate-500 file:mr-3 file:rounded-full file:border-0 file:bg-blue-50 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-[#081F4D] hover:file:bg-blue-100"
-                      />
-                    </div>
-                  )}
+                          )
+                        );
+                      }
+                    }}
+                    className="mt-1 w-full text-xs text-slate-500 file:mr-3 file:rounded-full file:border-0 file:bg-blue-50 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-[#081F4D] hover:file:bg-blue-100"
+                  />
 
                   {pImagePreview && (
                     <div className="relative mt-2 h-28 w-28 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
