@@ -4,9 +4,27 @@ import type { ReactNode } from "react";
 import ContactForm from "@/components/ContactForm";
 
 export const metadata: Metadata = {
-  title: "Contact | Hawkeye Vision",
+  title: "Contact Us | CCTV Store & Wholesale in Kochi",
   description:
-    "Contact Hawkeye Vision, CCTV wholesale distributor at DD Trade Centre, MG Road, Ernakulam. Call, email or send an enquiry.",
+    "Get in touch with Hawkeye Vision, CCTV wholesale distributor at DD Trade Centre, MG Road, Jos Junction, Ernakulam. Phone: +91 8891457889. Enquire today.",
+  alternates: {
+    canonical: "https://www.hawkeyevision.in/contact",
+  },
+  openGraph: {
+    title: "Contact Hawkeye Vision | CCTV Wholesale in Kochi",
+    description:
+      "Visit our store at DD Trade Centre, MG Road, Ernakulam or call +91 8891457889 for wholesale CCTV and biometric system enquiries.",
+    url: "https://www.hawkeyevision.in/contact",
+    siteName: "Hawkeye Vision",
+    images: [
+      {
+        url: "/logo.png",
+        width: 1200,
+        height: 630,
+        alt: "Contact Hawkeye Vision",
+      },
+    ],
+  },
 };
 
 const PHONES = [

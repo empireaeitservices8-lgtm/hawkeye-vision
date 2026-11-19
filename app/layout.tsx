@@ -43,11 +43,20 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: "Hawkeye Vision | CCTV Wholesale Distributor in Kochi",
     description: DESCRIPTION,
+    images: [
+      {
+        url: "/logo.png",
+        width: 1200,
+        height: 630,
+        alt: "Hawkeye Vision CCTV Wholesale Distributor",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Hawkeye Vision | CCTV Wholesale Distributor in Kochi",
     description: DESCRIPTION,
+    images: ["/logo.png"],
   },
   robots: {
     index: true,
@@ -64,6 +73,49 @@ export const viewport: Viewport = {
   themeColor: "#081F4D",
 };
 
+const LOCAL_BUSINESS_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: "Hawkeye Vision",
+  alternateName: "Hawkeye Vision CCTV Wholesale Distributor",
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo.png`,
+  image: `${SITE_URL}/logo.png`,
+  description: DESCRIPTION,
+  telephone: "+918891457889",
+  email: "hawkeyevisioncok@gmail.com",
+  priceRange: "₹₹",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "DD Trade Centre, MG Road, Jos Junction",
+    addressLocality: "Ernakulam",
+    addressRegion: "Kerala",
+    postalCode: "682016",
+    addressCountry: "IN",
+  },
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: 9.9674,
+    longitude: 76.2848,
+  },
+  openingHoursSpecification: [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+      ],
+      opens: "09:30",
+      closes: "19:00",
+    },
+  ],
+  sameAs: ["https://wa.me/918891457889"],
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -71,6 +123,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(LOCAL_BUSINESS_JSON_LD),
+          }}
+        />
+      </head>
       <body className={`${inter.className} antialiased`}>
         <AuthProvider>
           <Header />
