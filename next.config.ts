@@ -21,6 +21,16 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
+        hostname: "**.onrender.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "hawkeye-backend-m93r.onrender.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
         hostname: "hawkeye-backend-9e82.onrender.com",
         pathname: "/**",
       },
