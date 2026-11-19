@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get("hawkeye_token")?.value;
   const role = request.cookies.get("hawkeye_role")?.value;
@@ -56,4 +56,3 @@ export const config = {
     "/register",
   ],
 };
-
