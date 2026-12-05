@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import SingleProductClient from "@/components/SingleProductClient";
 import { API_BASE_URL, getImageUrl, Product } from "@/lib/api";
 
-const SITE_URL = "https://www.hawkeyevision.in";
+const SITE_URL = "https://www.hawkeyevision1.in";
 
 async function fetchProductData(id: string): Promise<Product | null> {
   try {

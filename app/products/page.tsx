@@ -6,13 +6,13 @@ export const metadata: Metadata = {
   description:
     "Explore genuine CCTV cameras, DVR, NVR, surveillance hard disks, biometric attendance systems and switches from Hikvision, CP Plus, Dahua, TP-Link, and eSSL. Best wholesale prices in Kochi, Kerala.",
   alternates: {
-    canonical: "https://www.hawkeyevision.in/products",
+    canonical: "https://www.hawkeyevision1.in/products",
   },
   openGraph: {
     title: "CCTV Cameras & Surveillance Equipment | Hawkeye Vision",
     description:
       "Wholesale security cameras, DVR, NVR, biometric systems, and accessories in Kochi, Kerala. Genuine products with warranty.",
-    url: "https://www.hawkeyevision.in/products",
+    url: "https://www.hawkeyevision1.in/products",
     siteName: "Hawkeye Vision",
     images: [
       {

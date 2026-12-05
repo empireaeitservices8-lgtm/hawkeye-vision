@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { API_BASE_URL, Product } from "@/lib/api";
 
-const BASE_URL = "https://www.hawkeyevision.in";
+const BASE_URL = "https://www.hawkeyevision1.in";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [

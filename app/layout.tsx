@@ -12,7 +12,7 @@ const inter = Inter({
   display: "swap",
 });
 
-const SITE_URL = "https://www.hawkeyevision.in";
+const SITE_URL = "https://www.hawkeyevision1.in";
 const SITE_NAME = "Hawkeye Vision";
 const DESCRIPTION =
   "Hawkeye Vision is a CCTV wholesale distributor in Kochi, supplying Hikvision, CP Plus, TP-Link, Dahua, Panasonic, Toshiba, Western Digital, D-Link, Hi Focus and eSSL. Cameras, DVR, NVR, hard disks, biometric attendance, access control and service.";

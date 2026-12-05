@@ -6,13 +6,13 @@ export const metadata: Metadata = {
   description:
     "Hawkeye Vision is a premier CCTV wholesale distributor and security hardware partner in Kochi, Kerala. Delivering genuine equipment from Hikvision, CP Plus, Dahua, and more.",
   alternates: {
-    canonical: "https://www.hawkeyevision.in/about",
+    canonical: "https://www.hawkeyevision1.in/about",
   },
   openGraph: {
     title: "About Us | Hawkeye Vision Kochi",
     description:
       "Premier CCTV wholesale distributor in Kochi, supplying genuine security hardware with expert technical support.",
-    url: "https://www.hawkeyevision.in/about",
+    url: "https://www.hawkeyevision1.in/about",
     siteName: "Hawkeye Vision",
     images: [
       {

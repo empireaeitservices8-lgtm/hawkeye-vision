@@ -8,13 +8,13 @@ export const metadata: Metadata = {
   description:
     "Get in touch with Hawkeye Vision, CCTV wholesale distributor at DD Trade Centre, MG Road, Jos Junction, Ernakulam. Phone: +91 8891457889. Enquire today.",
   alternates: {
-    canonical: "https://www.hawkeyevision.in/contact",
+    canonical: "https://www.hawkeyevision1.in/contact",
   },
   openGraph: {
     title: "Contact Hawkeye Vision | CCTV Wholesale in Kochi",
     description:
       "Visit our store at DD Trade Centre, MG Road, Ernakulam or call +91 8891457889 for wholesale CCTV and biometric system enquiries.",
-    url: "https://www.hawkeyevision.in/contact",
+    url: "https://www.hawkeyevision1.in/contact",
     siteName: "Hawkeye Vision",
     images: [
       {
