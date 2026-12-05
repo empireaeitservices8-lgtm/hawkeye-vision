@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api, CartItem, getImageUrl, Order, OrderItem } from "@/lib/api";
+import { api, CartItem, DeliverySettings, getImageUrl, Order, OrderItem } from "@/lib/api";
 import {
   clearGuestCart,
   decrementGuestCartItem,
@@ -37,6 +37,13 @@ function CartContent() {
   const [shippingPhone, setShippingPhone] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash on Delivery");
+  const [deliveryRegion, setDeliveryRegion] = useState<"inside_kerala" | "outside_kerala">(
+    "inside_kerala"
+  );
+  const [deliverySettings, setDeliverySettings] = useState<DeliverySettings>({
+    inside_kerala: 50,
+    outside_kerala: 90,
+  });
   const [placingOrder, setPlacingOrder] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
@@ -70,6 +77,17 @@ function CartContent() {
   useEffect(() => {
     fetchCart();
   }, [fetchCart]);
+
+  useEffect(() => {
+    api
+      .getDeliverySettings()
+      .then((settings) => {
+        if (settings) setDeliverySettings(settings);
+      })
+      .catch(() => {
+        // Keep default fallback rates (50 / 90) if unreachable
+      });
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -157,6 +175,13 @@ function CartContent() {
     0
   );
 
+  const deliveryCharge =
+    deliveryRegion === "outside_kerala"
+      ? Number(deliverySettings.outside_kerala) || 0
+      : Number(deliverySettings.inside_kerala) || 0;
+
+  const totalAmount = subtotal + deliveryCharge;
+
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shippingName.trim() || !shippingAddress.trim() || !shippingPhone.trim()) {
@@ -186,8 +211,9 @@ function CartContent() {
           phone: shippingPhone.trim(),
           address: shippingAddress.trim(),
           paymentMethod,
+          deliveryRegion,
           items: orderItems,
-          totalAmount: subtotal,
+          totalAmount,
         },
         authToken
       );
@@ -259,6 +285,20 @@ function CartContent() {
             <div className="flex justify-between">
               <span className="text-slate-500">Payment Method</span>
               <span className="font-semibold text-slate-800">{guestOrder.payment_method}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Delivery Charge</span>
+              <span
+                className={`font-semibold ${
+                  Number(guestOrder.delivery_charge || 0) === 0
+                    ? "text-emerald-600"
+                    : "text-slate-800"
+                }`}
+              >
+                {Number(guestOrder.delivery_charge || 0) === 0
+                  ? "Free"
+                  : `₹${Number(guestOrder.delivery_charge).toLocaleString("en-IN")}`}
+              </span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-3 text-base">
               <span className="font-bold text-[#081F4D]">Total Amount</span>
@@ -421,20 +461,83 @@ function CartContent() {
                   <span>Subtotal</span>
                   <span className="font-bold text-white">₹{subtotal.toLocaleString("en-IN")}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>GST / Taxes</span>
-                  <span className="text-xs font-semibold text-sky-300">Included</span>
+
+                {/* Delivery Region Selector */}
+                <div className="pt-1">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80 mb-2">
+                    Delivery Region
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDeliveryRegion("inside_kerala")}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                        deliveryRegion === "inside_kerala"
+                          ? "border-white bg-white text-[#081F4D] font-bold shadow-sm"
+                          : "border-white/20 bg-white/5 text-blue-100 hover:bg-white/10"
+                      }`}
+                    >
+                      <div className="truncate">Inside Kerala</div>
+                      <div
+                        className={`mt-0.5 text-[11px] ${
+                          Number(deliverySettings.inside_kerala) === 0
+                            ? deliveryRegion === "inside_kerala"
+                              ? "text-emerald-600 font-bold"
+                              : "text-emerald-300 font-bold"
+                            : "opacity-80"
+                        }`}
+                      >
+                        {Number(deliverySettings.inside_kerala) === 0
+                          ? "Free"
+                          : `₹${Number(deliverySettings.inside_kerala).toLocaleString("en-IN")}`}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDeliveryRegion("outside_kerala")}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                        deliveryRegion === "outside_kerala"
+                          ? "border-white bg-white text-[#081F4D] font-bold shadow-sm"
+                          : "border-white/20 bg-white/5 text-blue-100 hover:bg-white/10"
+                      }`}
+                    >
+                      <div className="truncate">Outside Kerala</div>
+                      <div
+                        className={`mt-0.5 text-[11px] ${
+                          Number(deliverySettings.outside_kerala) === 0
+                            ? deliveryRegion === "outside_kerala"
+                              ? "text-emerald-600 font-bold"
+                              : "text-emerald-300 font-bold"
+                            : "opacity-80"
+                        }`}
+                      >
+                        {Number(deliverySettings.outside_kerala) === 0
+                          ? "Free"
+                          : `₹${Number(deliverySettings.outside_kerala).toLocaleString("en-IN")}`}
+                      </div>
+                    </button>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>Delivery</span>
-                  <span className="text-xs font-semibold text-sky-300">Free Wholesale Shipping</span>
+
+                <div className="flex justify-between pt-1">
+                  <span>
+                    Delivery ({deliveryRegion === "inside_kerala" ? "Inside Kerala" : "Outside Kerala"})
+                  </span>
+                  {deliveryCharge === 0 ? (
+                    <span className="text-xs font-bold text-emerald-300">Free</span>
+                  ) : (
+                    <span className="font-bold text-white">
+                      ₹{deliveryCharge.toLocaleString("en-IN")}
+                    </span>
+                  )}
                 </div>
               </div>
 
               <div className="mt-4 flex items-baseline justify-between text-base">
                 <span className="font-semibold text-white">Total Amount</span>
                 <span className="text-2xl font-bold text-white">
-                  ₹{subtotal.toLocaleString("en-IN")}
+                  ₹{totalAmount.toLocaleString("en-IN")}
                 </span>
               </div>
 

@@ -92,6 +92,12 @@ export type OrderItem = {
   image: string;
 };
 
+export type DeliverySettings = {
+  inside_kerala: number;
+  outside_kerala: number;
+  updated_at?: string;
+};
+
 export type Order = {
   id: number;
   user_email: string;
@@ -101,6 +107,8 @@ export type Order = {
   payment_method: string;
   order_status: "Placed" | "Shipped" | "Delivered" | "Cancelled";
   total_amount: number | string;
+  delivery_region?: string;
+  delivery_charge?: number | string;
   items_json: OrderItem[] | string;
   created_at: string;
   updated_at?: string;
@@ -334,6 +342,7 @@ export const api = {
       phone: string;
       address: string;
       paymentMethod?: string;
+      deliveryRegion?: "inside_kerala" | "outside_kerala";
       items: OrderItem[];
       totalAmount: number;
     },
@@ -394,6 +403,29 @@ export const api = {
       headers: getAuthHeaders(token),
     });
     return handleResponse<{ message: string }>(res, "Failed to delete order");
+  },
+
+  // Delivery Settings
+  async getDeliverySettings() {
+    const res = await fetch(`${API_BASE_URL}/settings/delivery`, {
+      cache: "no-store",
+    });
+    return handleResponse<DeliverySettings>(res, "Failed to fetch delivery settings");
+  },
+
+  async updateDeliverySettings(
+    settings: { insideKerala: number; outsideKerala: number },
+    token?: string
+  ) {
+    const res = await fetch(`${API_BASE_URL}/admin/settings/delivery`, {
+      method: "PUT",
+      headers: getAuthHeaders(token),
+      body: JSON.stringify(settings),
+    });
+    return handleResponse<{ message: string; settings: DeliverySettings }>(
+      res,
+      "Failed to update delivery charges"
+    );
   },
 
   async getAllUsers(token?: string) {

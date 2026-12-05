@@ -172,6 +172,15 @@ function AdminDashboardContent() {
     useState<number | null>(null);
 
   /* =========================
+     DELIVERY SETTINGS STATE
+  ========================= */
+
+  const [deliveryModalOpen, setDeliveryModalOpen] = useState(false);
+  const [insideKeralaCharge, setInsideKeralaCharge] = useState("50");
+  const [outsideKeralaCharge, setOutsideKeralaCharge] = useState("90");
+  const [savingDelivery, setSavingDelivery] = useState(false);
+
+  /* =========================
      USERS STATE
   ========================= */
 
@@ -298,6 +307,44 @@ function AdminDashboardContent() {
     }
   };
 
+  const fetchDeliverySettings = async () => {
+    try {
+      const settings = await api.getDeliverySettings();
+      setInsideKeralaCharge(String(settings.inside_kerala ?? 50));
+      setOutsideKeralaCharge(String(settings.outside_kerala ?? 90));
+    } catch {
+      // keep defaults
+    }
+  };
+
+  const handleSaveDeliveryCharges = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const inside = Number(insideKeralaCharge);
+    const outside = Number(outsideKeralaCharge);
+
+    if (Number.isNaN(inside) || inside < 0 || Number.isNaN(outside) || outside < 0) {
+      toast.error("Delivery charges must be 0 or a positive amount.");
+      return;
+    }
+
+    try {
+      setSavingDelivery(true);
+      const res = await api.updateDeliverySettings({
+        insideKerala: inside,
+        outsideKerala: outside,
+      });
+      setInsideKeralaCharge(String(res.settings.inside_kerala));
+      setOutsideKeralaCharge(String(res.settings.outside_kerala));
+      toast.success("Delivery charges updated successfully!");
+      setDeliveryModalOpen(false);
+    } catch (err: unknown) {
+      const error = err as Error;
+      toast.error(error.message || "Failed to update delivery charges.");
+    } finally {
+      setSavingDelivery(false);
+    }
+  };
+
   /* =========================
      INITIAL DATA LOAD
   ========================= */
@@ -307,6 +354,7 @@ function AdminDashboardContent() {
       fetchProducts();
       fetchOrders();
       fetchUsers();
+      fetchDeliverySettings();
     }
   }, [user]);
 
@@ -1077,6 +1125,16 @@ function AdminDashboardContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setDeliveryModalOpen(true)}
+              className="rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20 backdrop-blur"
+            >
+              🚚 Delivery Charges (
+              {Number(insideKeralaCharge) === 0 ? "Free" : `₹${insideKeralaCharge}`} /{" "}
+              {Number(outsideKeralaCharge) === 0 ? "Free" : `₹${outsideKeralaCharge}`})
+            </button>
+
             <Link
               href="/profile"
               className="rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20 backdrop-blur"
@@ -2201,6 +2259,85 @@ function AdminDashboardContent() {
                       : editingProduct
                         ? "Save Product"
                         : "Add Product"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* =========================
+            DELIVERY CHARGES MODAL
+        ========================= */}
+
+        {deliveryModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+            <div className="relative w-full max-w-md rounded-3xl border border-blue-100 bg-white p-6 shadow-2xl text-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <h2 className="text-lg font-bold text-[#081F4D]">
+                  Delivery Charge Settings
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setDeliveryModalOpen(false)}
+                  className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveDeliveryCharges} className="mt-4 space-y-4">
+                <p className="text-xs text-slate-500">
+                  Set shipping charges for orders. Enter <strong>0</strong> to offer{" "}
+                  <strong>Free</strong> delivery.
+                </p>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Inside Kerala (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={insideKeralaCharge}
+                    onChange={(e) => setInsideKeralaCharge(e.target.value)}
+                    placeholder="e.g. 50 (0 for Free)"
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-[#081F4D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Outside Kerala (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={outsideKeralaCharge}
+                    onChange={(e) => setOutsideKeralaCharge(e.target.value)}
+                    placeholder="e.g. 90 (0 for Free)"
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-[#081F4D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setDeliveryModalOpen(false)}
+                    className="flex-1 rounded-full border border-slate-200 py-3 text-center text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingDelivery}
+                    className="flex-1 rounded-full bg-[#081F4D] py-3 text-center text-xs font-bold text-white transition hover:bg-[#0A2660] disabled:opacity-50 shadow-md"
+                  >
+                    {savingDelivery ? "Saving..." : "Save Charges"}
                   </button>
                 </div>
               </form>
