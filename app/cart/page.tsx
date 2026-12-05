@@ -11,6 +11,7 @@ import {
   getGuestCart,
   incrementGuestCartItem,
   removeGuestCartItem,
+  saveGuestOrderRef,
 } from "@/lib/guestCart";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
@@ -311,6 +312,11 @@ function CartContent() {
         router.push("/orders?success=1");
       } else {
         clearGuestCart();
+        saveGuestOrderRef({
+          id: createdOrder.id,
+          phone: createdOrder.phone,
+          created_at: createdOrder.created_at,
+        });
         setCartItems([]);
         setIsCheckingOut(false);
         await refreshCartCount();
@@ -397,14 +403,20 @@ function CartContent() {
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <Link
-              href="/products"
+              href={`/track-order?orderId=${guestOrder.id}&phone=${encodeURIComponent(guestOrder.phone)}`}
               className="rounded-full bg-[#081F4D] px-8 py-3 text-center text-sm font-bold text-white shadow-md transition hover:bg-[#0A2660]"
+            >
+              Track Order
+            </Link>
+            <Link
+              href="/products"
+              className="rounded-full border border-blue-200 bg-blue-50/70 px-8 py-3 text-center text-sm font-bold text-[#081F4D] transition hover:bg-blue-100"
             >
               Continue Shopping
             </Link>
             <Link
               href="/contact"
-              className="rounded-full border border-blue-200 bg-blue-50/70 px-8 py-3 text-center text-sm font-bold text-[#081F4D] transition hover:bg-blue-100"
+              className="rounded-full border border-slate-200 bg-white px-8 py-3 text-center text-sm font-bold text-slate-700 transition hover:bg-slate-50"
             >
               Contact Support
             </Link>

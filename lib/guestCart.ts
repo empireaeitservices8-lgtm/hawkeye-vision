@@ -85,3 +85,34 @@ export function clearGuestCart(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(GUEST_CART_KEY);
 }
+
+export type GuestOrderRef = {
+  id: number;
+  phone: string;
+  created_at?: string;
+};
+
+const GUEST_ORDERS_KEY = "hawkeye_guest_orders";
+
+export function getGuestOrderRefs(): GuestOrderRef[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(GUEST_ORDERS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveGuestOrderRef(ref: GuestOrderRef): void {
+  if (typeof window === "undefined") return;
+  try {
+    const existing = getGuestOrderRefs().filter((item) => item.id !== ref.id);
+    const updated = [ref, ...existing].slice(0, 10);
+    localStorage.setItem(GUEST_ORDERS_KEY, JSON.stringify(updated));
+  } catch {
+    // ignore storage errors
+  }
+}

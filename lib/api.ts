@@ -372,6 +372,19 @@ export const api = {
     return handleResponse<{ message: string; order?: Order }>(res, "Failed to cancel order");
   },
 
+  async trackOrder(orderId: string | number, phone: string) {
+    const res = await fetch(`${API_BASE_URL}/order/track`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...TUNNEL_HEADER,
+      },
+      body: JSON.stringify({ orderId, phone }),
+      cache: "no-store",
+    });
+    return handleResponse<Order>(res, "Order not found");
+  },
+
   // Admin
   async getAllOrders(token?: string) {
     const res = await fetch(`${API_BASE_URL}/admin/orders`, {
