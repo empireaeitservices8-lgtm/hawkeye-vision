@@ -15,6 +15,49 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 
+const KERALA_KEYWORDS = [
+  "kerala",
+  "kochi",
+  "ernakulam",
+  "thiruvananthapuram",
+  "trivandrum",
+  "kozhikode",
+  "calicut",
+  "thrissur",
+  "kollam",
+  "kannur",
+  "alappuzha",
+  "alleppey",
+  "palakkad",
+  "malappuram",
+  "kottayam",
+  "idukki",
+  "wayanad",
+  "kasaragod",
+  "pathanamthitta",
+  "aluva",
+  "edappally",
+  "kakkanad",
+  "perumbavoor",
+  "angamaly",
+  "munnar",
+  "thalassery",
+  "tirur",
+  "guruvayur",
+  "kaloor",
+  "vyttila",
+  "fort kochi",
+  "mattancherry",
+];
+
+function detectDeliveryRegionFromAddress(address: string): "inside_kerala" | "outside_kerala" {
+  const normalized = address.trim().toLowerCase();
+  if (!normalized) return "inside_kerala";
+  if (/\b6[789]\d{4}\b/.test(normalized)) return "inside_kerala";
+  if (KERALA_KEYWORDS.some((kw) => normalized.includes(kw))) return "inside_kerala";
+  return "outside_kerala";
+}
+
 function CartContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -37,9 +80,6 @@ function CartContent() {
   const [shippingPhone, setShippingPhone] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash on Delivery");
-  const [deliveryRegion, setDeliveryRegion] = useState<"inside_kerala" | "outside_kerala">(
-    "inside_kerala"
-  );
   const [deliverySettings, setDeliverySettings] = useState<DeliverySettings>({
     inside_kerala: 50,
     outside_kerala: 90,
@@ -175,10 +215,13 @@ function CartContent() {
     0
   );
 
-  const deliveryCharge =
-    deliveryRegion === "outside_kerala"
+  const hasAddress = shippingAddress.trim().length > 0;
+  const deliveryRegion = detectDeliveryRegionFromAddress(shippingAddress);
+  const deliveryCharge = hasAddress
+    ? deliveryRegion === "outside_kerala"
       ? Number(deliverySettings.outside_kerala) || 0
-      : Number(deliverySettings.inside_kerala) || 0;
+      : Number(deliverySettings.inside_kerala) || 0
+    : 0;
 
   const totalAmount = subtotal + deliveryCharge;
 
@@ -462,82 +505,26 @@ function CartContent() {
                   <span className="font-bold text-white">₹{subtotal.toLocaleString("en-IN")}</span>
                 </div>
 
-                {/* Delivery Region Selector */}
-                <div className="pt-1">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80 mb-2">
-                    Delivery Region
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setDeliveryRegion("inside_kerala")}
-                      className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
-                        deliveryRegion === "inside_kerala"
-                          ? "border-white bg-white text-[#081F4D] font-bold shadow-sm"
-                          : "border-white/20 bg-white/5 text-blue-100 hover:bg-white/10"
-                      }`}
-                    >
-                      <div className="truncate">Inside Kerala</div>
-                      <div
-                        className={`mt-0.5 text-[11px] ${
-                          Number(deliverySettings.inside_kerala) === 0
-                            ? deliveryRegion === "inside_kerala"
-                              ? "text-emerald-600 font-bold"
-                              : "text-emerald-300 font-bold"
-                            : "opacity-80"
-                        }`}
-                      >
-                        {Number(deliverySettings.inside_kerala) === 0
-                          ? "Free"
-                          : `₹${Number(deliverySettings.inside_kerala).toLocaleString("en-IN")}`}
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setDeliveryRegion("outside_kerala")}
-                      className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
-                        deliveryRegion === "outside_kerala"
-                          ? "border-white bg-white text-[#081F4D] font-bold shadow-sm"
-                          : "border-white/20 bg-white/5 text-blue-100 hover:bg-white/10"
-                      }`}
-                    >
-                      <div className="truncate">Outside Kerala</div>
-                      <div
-                        className={`mt-0.5 text-[11px] ${
-                          Number(deliverySettings.outside_kerala) === 0
-                            ? deliveryRegion === "outside_kerala"
-                              ? "text-emerald-600 font-bold"
-                              : "text-emerald-300 font-bold"
-                            : "opacity-80"
-                        }`}
-                      >
-                        {Number(deliverySettings.outside_kerala) === 0
-                          ? "Free"
-                          : `₹${Number(deliverySettings.outside_kerala).toLocaleString("en-IN")}`}
-                      </div>
-                    </button>
+                {isCheckingOut && (
+                  <div className="flex justify-between">
+                    <span>Delivery Charge</span>
+                    {!hasAddress ? (
+                      <span className="text-xs text-blue-200/80">Enter address</span>
+                    ) : deliveryCharge === 0 ? (
+                      <span className="text-xs font-bold text-emerald-300">Free</span>
+                    ) : (
+                      <span className="font-bold text-white">
+                        ₹{deliveryCharge.toLocaleString("en-IN")}
+                      </span>
+                    )}
                   </div>
-                </div>
-
-                <div className="flex justify-between pt-1">
-                  <span>
-                    Delivery ({deliveryRegion === "inside_kerala" ? "Inside Kerala" : "Outside Kerala"})
-                  </span>
-                  {deliveryCharge === 0 ? (
-                    <span className="text-xs font-bold text-emerald-300">Free</span>
-                  ) : (
-                    <span className="font-bold text-white">
-                      ₹{deliveryCharge.toLocaleString("en-IN")}
-                    </span>
-                  )}
-                </div>
+                )}
               </div>
 
               <div className="mt-4 flex items-baseline justify-between text-base">
                 <span className="font-semibold text-white">Total Amount</span>
                 <span className="text-2xl font-bold text-white">
-                  ₹{totalAmount.toLocaleString("en-IN")}
+                  ₹{(isCheckingOut ? totalAmount : subtotal).toLocaleString("en-IN")}
                 </span>
               </div>
 
