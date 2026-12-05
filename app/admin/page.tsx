@@ -546,8 +546,15 @@ function AdminDashboardContent() {
 
   const handleUpdateOrderStatus = async (
     orderId: number,
-    status: "Shipped" | "Delivered"
+    status: "Shipped" | "Delivered" | "Cancelled"
   ) => {
+    if (
+      status === "Cancelled" &&
+      !confirm(`Are you sure you want to cancel Order #${orderId}?`)
+    ) {
+      return;
+    }
+
     try {
       setUpdatingOrderId(orderId);
 
@@ -567,6 +574,39 @@ function AdminDashboardContent() {
       toast.error(
         error.message ||
         "Failed to update order status."
+      );
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
+  /* =========================
+     DELETE ORDER PERMANENTLY
+  ========================= */
+
+  const handleDeleteOrder = async (
+    orderId: number
+  ) => {
+    if (
+      !confirm(
+        `Are you sure you want to permanently delete Order #${orderId}? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setUpdatingOrderId(orderId);
+      await api.deleteOrder(orderId);
+      await fetchOrders();
+      toast.success(
+        `Order #${orderId} deleted permanently.`
+      );
+    } catch (err: unknown) {
+      const error = err as Error;
+      toast.error(
+        error.message ||
+        "Failed to delete order."
       );
     } finally {
       setUpdatingOrderId(null);
@@ -832,6 +872,10 @@ function AdminDashboardContent() {
               ({o.user_email}) • Phone:{" "}
               <strong className="text-slate-900">
                 {o.phone}
+              </strong>{" "}
+              • Payment:{" "}
+              <strong className="text-slate-900">
+                {o.payment_method || "Cash on Delivery"}
               </strong>
             </div>
           </div>
@@ -940,6 +984,38 @@ function AdminDashboardContent() {
                     : "Mark as Delivered"}
                 </button>
               )}
+
+            {(o.order_status === "Placed" ||
+              o.order_status === "Shipped") && (
+              <button
+                type="button"
+                onClick={() =>
+                  handleUpdateOrderStatus(
+                    o.id,
+                    "Cancelled"
+                  )
+                }
+                disabled={
+                  updatingOrderId === o.id
+                }
+                className="rounded-full border border-amber-300 bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-700 transition hover:bg-amber-100 disabled:opacity-50"
+              >
+                Cancel Order
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() =>
+                handleDeleteOrder(o.id)
+              }
+              disabled={
+                updatingOrderId === o.id
+              }
+              className="rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+            >
+              Delete
+            </button>
 
             <Link
               href={`/admin/orders/${o.id}`}

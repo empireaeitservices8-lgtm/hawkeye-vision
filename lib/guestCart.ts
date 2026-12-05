@@ -24,7 +24,7 @@ function saveGuestCart(items: CartItem[]): void {
 }
 
 export function getGuestCartCount(): number {
-  return getGuestCart().reduce((sum, item) => sum + (item.quantity || 1), 0);
+  return getGuestCart().length;
 }
 
 export function addToGuestCart(product: Product, quantity = 1): CartItem[] {

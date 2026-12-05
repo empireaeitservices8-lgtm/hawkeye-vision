@@ -46,8 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const items = await api.getCart(savedToken);
-      const count = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
-      setCartCount(count);
+      setCartCount(items.length);
     } catch {
       setCartCount(0);
     }
@@ -99,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return api.getCart(savedToken);
         })
         .then((items) => {
-          const count = items ? items.reduce((sum, item) => sum + (item.quantity || 1), 0) : 0;
+          const count = items ? items.length : 0;
           setCartCount(count);
         })
         .catch((err: unknown) => {
@@ -155,7 +154,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Fetch cart count
     try {
       const items = await api.getCart(data.token);
-      setCartCount(items.reduce((sum, item) => sum + (item.quantity || 1), 0));
+      setCartCount(items.length);
     } catch {
       setCartCount(0);
     }

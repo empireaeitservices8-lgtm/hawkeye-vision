@@ -103,6 +103,7 @@ export type Order = {
   total_amount: number | string;
   items_json: OrderItem[] | string;
   created_at: string;
+  updated_at?: string;
 };
 
 function getAuthHeaders(token?: string | null): HeadersInit {
@@ -373,7 +374,7 @@ export const api = {
 
   async updateOrderStatus(
     orderId: number | string,
-    orderStatus: "Shipped" | "Delivered",
+    orderStatus: "Shipped" | "Delivered" | "Cancelled",
     token?: string
   ) {
     const res = await fetch(`${API_BASE_URL}/order/status/${orderId}`, {
@@ -385,6 +386,14 @@ export const api = {
       res,
       "Failed to update order status"
     );
+  },
+
+  async deleteOrder(orderId: number | string, token?: string) {
+    const res = await fetch(`${API_BASE_URL}/admin/orders/${orderId}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(token),
+    });
+    return handleResponse<{ message: string }>(res, "Failed to delete order");
   },
 
   async getAllUsers(token?: string) {
