@@ -36,21 +36,21 @@ const { user, cartCount, logout } = useAuth();
 
   return (
     <header className="fixed inset-x-0 top-3 z-50 px-3 sm:px-4">
-      <div className="mx-auto max-w-6xl rounded-xl bg-white shadow-[0_4px_20px_rgba(8,31,77,0.08)] border border-blue-100">
-        <div className="flex items-center">
+      <div className="mx-auto max-w-7xl rounded-xl bg-white shadow-[0_4px_20px_rgba(8,31,77,0.08)] border border-blue-100">
+        <div className="flex items-center justify-between">
           {/* Logo */}
           <Link
             href="/"
             aria-label="Hawkeye Vision home"
-            className="flex shrink-0 items-center px-3 py-2 sm:px-4 sm:py-2.5 md:border-r md:border-blue-100 md:px-5 lg:px-6"
+            className="flex shrink-0 items-center px-3 py-2 sm:px-4 sm:py-2.5 lg:border-r lg:border-blue-100 lg:px-4 xl:px-6"
           >
-            <span className="relative block aspect-[850/160] h-7 sm:h-8 md:h-11 lg:h-12 xl:h-14 overflow-hidden">
+            <span className="relative block aspect-[850/160] h-7 sm:h-8 lg:h-10 xl:h-12 overflow-hidden">
               <Image
                 src="/logo.png"
                 alt="Hawkeye Vision – The Ultimate Destination for Surveillance Systems"
                 fill
                 priority
-                sizes="(min-width: 1280px) 300px, (min-width: 1024px) 260px, (min-width: 768px) 240px, 160px"
+                sizes="(min-width: 1280px) 260px, (min-width: 1024px) 220px, 160px"
                 className="object-cover object-[50%_57%]"
               />
             </span>
@@ -59,14 +59,14 @@ const { user, cartCount, logout } = useAuth();
           {/* Desktop nav */}
           <nav
             aria-label="Main"
-            className="ml-auto hidden items-center gap-4 px-4 lg:gap-6 lg:px-6 md:flex"
+            className="ml-auto hidden items-center gap-3.5 px-4 xl:gap-6 xl:px-6 lg:flex"
           >
             {NAV_LINKS.map(({ label, href }) => (
               <Link
                 key={href}
                 href={href}
                 aria-current={isActive(href) ? "page" : undefined}
-                className={`relative whitespace-nowrap shrink-0 py-1 text-xs font-semibold uppercase tracking-wider lg:text-[13px] transition-colors
+                className={`relative whitespace-nowrap shrink-0 py-1 text-[11px] font-semibold uppercase tracking-wider xl:text-[13px] transition-colors
                   after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:bg-[#081F4D] after:transition-transform
                   focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#081F4D]
                   ${
@@ -234,16 +234,16 @@ const { user, cartCount, logout } = useAuth();
                 )}
               </div>
             ) : (
-              <div className="flex shrink-0 items-center gap-2 md:gap-2.5">
+              <div className="flex shrink-0 items-center gap-1.5 xl:gap-2.5">
                 <Link
                   href="/login"
-                  className="whitespace-nowrap rounded-full px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-semibold text-slate-700 transition hover:bg-slate-100/70 hover:text-[#081F4D]"
+                  className="whitespace-nowrap rounded-full px-2.5 py-1.5 xl:px-4 xl:py-2 text-xs xl:text-sm font-semibold text-slate-700 transition hover:bg-slate-100/70 hover:text-[#081F4D]"
                 >
                   Login
                 </Link>
                 <Link
                   href="/register"
-                  className="whitespace-nowrap rounded-full bg-[#081F4D] px-3.5 py-1.5 md:px-5 md:py-2 text-xs md:text-sm font-semibold text-white shadow-sm transition hover:bg-[#0A2660] hover:shadow"
+                  className="whitespace-nowrap rounded-full bg-[#081F4D] px-3.5 py-1.5 xl:px-5 xl:py-2 text-xs xl:text-sm font-semibold text-white shadow-sm transition hover:bg-[#0A2660] hover:shadow"
                 >
                   Register
                 </Link>
@@ -251,8 +251,8 @@ const { user, cartCount, logout } = useAuth();
             )}
           </nav>
 
-          {/* Mobile Right Bar: Cart + Toggle */}
-          <div className="ml-auto flex items-center md:hidden">
+          {/* Mobile & Tablet Right Bar: Cart + Toggle */}
+          <div className="ml-auto flex items-center lg:hidden">
             <Link
               href="/cart"
               aria-label="Cart"
@@ -305,12 +305,12 @@ const { user, cartCount, logout } = useAuth();
           </div>
         </div>
 
-        {/* Mobile menu */}
+        {/* Mobile & Tablet menu */}
         {open && (
           <nav
             id="mobile-menu"
             aria-label="Mobile"
-            className="flex flex-col border-t border-blue-100 px-4 py-3 md:hidden space-y-1"
+            className="flex flex-col border-t border-blue-100 px-4 py-3 lg:hidden space-y-1"
           >
             {NAV_LINKS.map(({ label, href }) => (
               <Link
