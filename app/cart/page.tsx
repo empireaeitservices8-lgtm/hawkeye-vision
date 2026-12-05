@@ -15,48 +15,44 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 
-const KERALA_KEYWORDS = [
-  "kerala",
-  "kochi",
-  "ernakulam",
-  "thiruvananthapuram",
-  "trivandrum",
-  "kozhikode",
-  "calicut",
-  "thrissur",
-  "kollam",
-  "kannur",
-  "alappuzha",
-  "alleppey",
-  "palakkad",
-  "malappuram",
-  "kottayam",
-  "idukki",
-  "wayanad",
-  "kasaragod",
-  "pathanamthitta",
-  "aluva",
-  "edappally",
-  "kakkanad",
-  "perumbavoor",
-  "angamaly",
-  "munnar",
-  "thalassery",
-  "tirur",
-  "guruvayur",
-  "kaloor",
-  "vyttila",
-  "fort kochi",
-  "mattancherry",
+const INDIAN_STATES = [
+  "Kerala",
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chhattisgarh",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jharkhand",
+  "Karnataka",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Chandigarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Jammu and Kashmir",
+  "Ladakh",
+  "Lakshadweep",
+  "Puducherry",
 ];
-
-function detectDeliveryRegionFromAddress(address: string): "inside_kerala" | "outside_kerala" {
-  const normalized = address.trim().toLowerCase();
-  if (!normalized) return "inside_kerala";
-  if (/\b6[789]\d{4}\b/.test(normalized)) return "inside_kerala";
-  if (KERALA_KEYWORDS.some((kw) => normalized.includes(kw))) return "inside_kerala";
-  return "outside_kerala";
-}
 
 function CartContent() {
   const router = useRouter();
@@ -78,6 +74,7 @@ function CartContent() {
   const [shippingName, setShippingName] = useState("");
   const [shippingEmail, setShippingEmail] = useState("");
   const [shippingPhone, setShippingPhone] = useState("");
+  const [shippingState, setShippingState] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash on Delivery");
   const [deliverySettings, setDeliverySettings] = useState<DeliverySettings>({
@@ -215,9 +212,10 @@ function CartContent() {
     0
   );
 
-  const hasAddress = shippingAddress.trim().length > 0;
-  const deliveryRegion = detectDeliveryRegionFromAddress(shippingAddress);
-  const deliveryCharge = hasAddress
+  const hasState = shippingState.trim().length > 0;
+  const deliveryRegion: "inside_kerala" | "outside_kerala" =
+    shippingState.trim().toLowerCase() === "kerala" ? "inside_kerala" : "outside_kerala";
+  const deliveryCharge = hasState
     ? deliveryRegion === "outside_kerala"
       ? Number(deliverySettings.outside_kerala) || 0
       : Number(deliverySettings.inside_kerala) || 0
@@ -227,11 +225,57 @@ function CartContent() {
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!shippingName.trim() || !shippingAddress.trim() || !shippingPhone.trim()) {
-      toast.warning("Please fill in your name, phone number, and delivery address.");
-      setCheckoutError("Please fill in your name, phone number, and delivery address.");
+
+    const trimmedName = shippingName.trim();
+    const cleanedPhone = shippingPhone.replace(/[\s-]/g, "");
+    const trimmedEmail = shippingEmail.trim();
+    const trimmedState = shippingState.trim();
+    const trimmedAddress = shippingAddress.trim();
+
+    if (cartItems.length === 0) {
+      setCheckoutError("Your cart is empty.");
+      toast.warning("Your cart is empty.");
       return;
     }
+
+    if (trimmedName.length < 2) {
+      const msg = "Please enter a valid recipient name (at least 2 characters).";
+      setCheckoutError(msg);
+      toast.warning(msg);
+      return;
+    }
+
+    if (!isAuthenticated && trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      const msg = "Please enter a valid email address or leave it blank.";
+      setCheckoutError(msg);
+      toast.warning(msg);
+      return;
+    }
+
+    if (!/^\d{10}$/.test(cleanedPhone)) {
+      const msg = "Please enter a valid 10-digit mobile number.";
+      setCheckoutError(msg);
+      toast.warning(msg);
+      return;
+    }
+
+    if (!trimmedState) {
+      const msg = "Please select your state for delivery charge calculation.";
+      setCheckoutError(msg);
+      toast.warning(msg);
+      return;
+    }
+
+    if (trimmedAddress.length < 10) {
+      const msg = "Please enter your complete delivery address (at least 10 characters).";
+      setCheckoutError(msg);
+      toast.warning(msg);
+      return;
+    }
+
+    const fullAddress = trimmedAddress.toLowerCase().includes(trimmedState.toLowerCase())
+      ? trimmedAddress
+      : `${trimmedAddress}, ${trimmedState}`;
 
     try {
       setPlacingOrder(true);
@@ -249,10 +293,10 @@ function CartContent() {
 
       const createdOrder = await api.createOrder(
         {
-          username: shippingName.trim() || user?.username || "Guest Customer",
-          email: !isAuthenticated ? shippingEmail.trim() || undefined : undefined,
-          phone: shippingPhone.trim(),
-          address: shippingAddress.trim(),
+          username: trimmedName || user?.username || "Guest Customer",
+          email: !isAuthenticated ? trimmedEmail || undefined : undefined,
+          phone: cleanedPhone,
+          address: fullAddress,
           paymentMethod,
           deliveryRegion,
           items: orderItems,
@@ -508,8 +552,8 @@ function CartContent() {
                 {isCheckingOut && (
                   <div className="flex justify-between">
                     <span>Delivery Charge</span>
-                    {!hasAddress ? (
-                      <span className="text-xs text-blue-200/80">Enter address</span>
+                    {!hasState ? (
+                      <span className="text-xs text-blue-200/80">Select state</span>
                     ) : deliveryCharge === 0 ? (
                       <span className="text-xs font-bold text-emerald-300">Free</span>
                     ) : (
@@ -546,10 +590,10 @@ function CartContent() {
                     </div>
                   )}
 
-                  <form onSubmit={handlePlaceOrder} className="mt-4 space-y-3">
+                  <form onSubmit={handlePlaceOrder} noValidate className="mt-4 space-y-3">
                     <div>
                       <label className="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80">
-                        Recipient Name
+                        Recipient Name *
                       </label>
                       <input
                         type="text"
@@ -578,26 +622,48 @@ function CartContent() {
 
                     <div>
                       <label className="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80">
-                        Phone Number
+                        Phone Number *
                       </label>
                       <input
                         type="tel"
                         required
+                        maxLength={10}
                         placeholder="10-digit mobile number"
                         value={shippingPhone}
-                        onChange={(e) => setShippingPhone(e.target.value)}
+                        onChange={(e) => setShippingPhone(e.target.value.replace(/\D/g, ""))}
                         className="mt-1 w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs text-white placeholder-blue-200/50 focus:border-white focus:bg-white/15 focus:outline-none"
                       />
                     </div>
 
                     <div>
                       <label className="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80">
-                        Complete Delivery Address
+                        State *
+                      </label>
+                      <select
+                        required
+                        value={shippingState}
+                        onChange={(e) => setShippingState(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-white/20 bg-[#0A2660] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+                      >
+                        <option value="" className="bg-[#081F4D] text-blue-200">
+                          Select State
+                        </option>
+                        {INDIAN_STATES.map((st) => (
+                          <option key={st} value={st} className="bg-[#081F4D] text-white">
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80">
+                        Complete Delivery Address *
                       </label>
                       <textarea
                         required
                         rows={3}
-                        placeholder="Building, Street, Landmark, City, Pincode, State"
+                        placeholder="Building, Street, Landmark, City, Pincode"
                         value={shippingAddress}
                         onChange={(e) => setShippingAddress(e.target.value)}
                         className="mt-1 w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs text-white placeholder-blue-200/50 focus:border-white focus:bg-white/15 focus:outline-none"
