@@ -329,6 +329,7 @@ export const api = {
   async createOrder(
     orderData: {
       username: string;
+      email?: string;
       phone: string;
       address: string;
       paymentMethod?: string;

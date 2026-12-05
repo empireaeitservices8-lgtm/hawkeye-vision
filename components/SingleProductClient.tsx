@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, getImageUrl, Product, Review } from "@/lib/api";
+import { addToGuestCart } from "@/lib/guestCart";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import Pagination from "@/components/Pagination";
@@ -69,20 +70,13 @@ export default function SingleProductClient({
     const savedToken =
       token || (typeof window !== "undefined" ? localStorage.getItem("hawkeye_token") : null);
 
-    if (!user && !savedToken) {
-      toast.error("Please log in to add items to your cart", {
-        description: "You must be signed in to purchase products.",
-        action: {
-          label: "Login",
-          onClick: () => router.push(`/login?redirect=/products/${product.id}`),
-        },
-      });
-      return;
-    }
-
     try {
       setAddingToCart(true);
-      await api.addToCart(product.id, quantity, savedToken || undefined);
+      if (user || savedToken) {
+        await api.addToCart(product.id, quantity, savedToken || undefined);
+      } else {
+        addToGuestCart(product, quantity);
+      }
       await refreshCartCount();
 
       toast.success(`"${product.name}" added to cart successfully! (Qty: ${quantity})`, {
@@ -105,21 +99,13 @@ export default function SingleProductClient({
     const savedToken =
       token || (typeof window !== "undefined" ? localStorage.getItem("hawkeye_token") : null);
 
-    if (!user && !savedToken) {
-      toast.error("Please log in to complete your purchase", {
-        description: "You must be signed in to purchase products.",
-        action: {
-          label: "Login",
-          onClick: () => router.push(`/login?redirect=/products/${product.id}`),
-        },
-      });
-      router.push(`/login?redirect=/products/${product.id}`);
-      return;
-    }
-
     try {
       setBuyingNow(true);
-      await api.addToCart(product.id, quantity, savedToken || undefined);
+      if (user || savedToken) {
+        await api.addToCart(product.id, quantity, savedToken || undefined);
+      } else {
+        addToGuestCart(product, quantity);
+      }
       await refreshCartCount();
       toast.success(`Proceeding to checkout for "${product.name}"...`);
       router.push("/cart?checkout=true");

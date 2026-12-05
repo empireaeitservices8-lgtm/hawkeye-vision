@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { api, User } from "@/lib/api";
+import { clearGuestCart, getGuestCart, getGuestCartCount } from "@/lib/guestCart";
 
 type AuthContextType = {
   user: User | null;
@@ -40,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshCartCount = useCallback(async () => {
     const savedToken = token || (typeof window !== "undefined" ? localStorage.getItem("hawkeye_token") : null);
     if (!savedToken) {
-      setCartCount(0);
+      setCartCount(getGuestCartCount());
       return;
     }
     try {
@@ -57,7 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!savedToken) {
       clearAuthCookies();
       setUser(null);
-      setCartCount(0);
+      setCartCount(getGuestCartCount());
       return;
     }
     try {
@@ -124,6 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
     } else {
       clearAuthCookies();
+      setCartCount(getGuestCartCount());
       setLoading(false);
     }
   }, []);
@@ -134,6 +136,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthCookies(data.token, data.user.role);
     setToken(data.token);
     setUser(data.user);
+
+    // Merge any guest cart items into the logged-in user's cart
+    const guestItems = getGuestCart();
+    if (guestItems.length > 0 && data.user?.role !== "admin") {
+      try {
+        await Promise.all(
+          guestItems.map((item) =>
+            api.addToCart(item.product_id, item.quantity, data.token)
+          )
+        );
+        clearGuestCart();
+      } catch {
+        // Ignore merge errors; user can still check cart
+      }
+    }
+
     // Fetch cart count
     try {
       const items = await api.getCart(data.token);
@@ -153,7 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearAuthCookies();
     setUser(null);
     setToken(null);
-    setCartCount(0);
+    setCartCount(getGuestCartCount());
   };
 
   return (

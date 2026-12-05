@@ -4,27 +4,36 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api, CartItem, getImageUrl, OrderItem } from "@/lib/api";
+import { api, CartItem, getImageUrl, Order, OrderItem } from "@/lib/api";
+import {
+  clearGuestCart,
+  decrementGuestCartItem,
+  getGuestCart,
+  incrementGuestCartItem,
+  removeGuestCartItem,
+} from "@/lib/guestCart";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import ProtectedRoute from "@/components/ProtectedRoute";
 
 function CartContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const checkoutParam = searchParams?.get("checkout");
-  const { user, token, refreshCartCount } = useAuth();
+  const { user, token, loading: authLoading, refreshCartCount } = useAuth();
   const authToken = token ?? undefined;
+  const isAuthenticated = Boolean(user || authToken);
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [guestOrder, setGuestOrder] = useState<Order | null>(null);
 
   // Checkout state: auto-open checkout form if navigated from "Buy Now" (?checkout=true)
   const [isCheckingOut, setIsCheckingOut] = useState(
     () => checkoutParam === "true" || checkoutParam === "1"
   );
   const [shippingName, setShippingName] = useState("");
+  const [shippingEmail, setShippingEmail] = useState("");
   const [shippingPhone, setShippingPhone] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash on Delivery");
@@ -39,10 +48,15 @@ function CartContent() {
 
   const fetchCart = useCallback(
     async (showSkeleton = true) => {
+      if (authLoading) return;
       try {
         if (showSkeleton) setLoading(true);
-        const items = await api.getCart(authToken);
-        setCartItems(items);
+        if (isAuthenticated) {
+          const items = await api.getCart(authToken);
+          setCartItems(items);
+        } else {
+          setCartItems(getGuestCart());
+        }
       } catch (err) {
         console.error("Failed to fetch cart:", err);
         toast.error("Could not load your cart. Please try again.");
@@ -50,7 +64,7 @@ function CartContent() {
         setLoading(false);
       }
     },
-    [authToken]
+    [authLoading, isAuthenticated, authToken]
   );
 
   useEffect(() => {
@@ -67,8 +81,12 @@ function CartContent() {
   const handleIncrement = async (cartId: number) => {
     try {
       setUpdatingId(cartId);
-      await api.incrementCart(cartId, authToken);
-      await fetchCart(false);
+      if (isAuthenticated) {
+        await api.incrementCart(cartId, authToken);
+        await fetchCart(false);
+      } else {
+        setCartItems(incrementGuestCartItem(cartId));
+      }
       await refreshCartCount();
       toast.success("Cart quantity increased.");
     } catch {
@@ -81,8 +99,12 @@ function CartContent() {
   const handleDecrement = async (cartId: number) => {
     try {
       setUpdatingId(cartId);
-      await api.decrementCart(cartId, authToken);
-      await fetchCart(false);
+      if (isAuthenticated) {
+        await api.decrementCart(cartId, authToken);
+        await fetchCart(false);
+      } else {
+        setCartItems(decrementGuestCartItem(cartId));
+      }
       await refreshCartCount();
       toast.success("Cart quantity updated.");
     } catch {
@@ -95,8 +117,12 @@ function CartContent() {
   const handleRemove = async (cartId: number) => {
     try {
       setUpdatingId(cartId);
-      await api.removeCartItem(cartId, authToken);
-      await fetchCart(false);
+      if (isAuthenticated) {
+        await api.removeCartItem(cartId, authToken);
+        await fetchCart(false);
+      } else {
+        setCartItems(removeGuestCartItem(cartId));
+      }
       await refreshCartCount();
       toast.info("Item removed from cart.");
     } catch {
@@ -110,8 +136,13 @@ function CartContent() {
     if (!confirm("Are you sure you want to clear your cart?")) return;
     try {
       setLoading(true);
-      await api.clearCart(authToken);
-      await fetchCart(false);
+      if (isAuthenticated) {
+        await api.clearCart(authToken);
+        await fetchCart(false);
+      } else {
+        clearGuestCart();
+        setCartItems([]);
+      }
       await refreshCartCount();
       toast.info("Shopping cart cleared.");
     } catch {
@@ -128,9 +159,9 @@ function CartContent() {
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!shippingAddress.trim() || !shippingPhone.trim()) {
-      toast.warning("Please fill in delivery address and phone number.");
-      setCheckoutError("Please fill in delivery address and phone number.");
+    if (!shippingName.trim() || !shippingAddress.trim() || !shippingPhone.trim()) {
+      toast.warning("Please fill in your name, phone number, and delivery address.");
+      setCheckoutError("Please fill in your name, phone number, and delivery address.");
       return;
     }
 
@@ -148,10 +179,11 @@ function CartContent() {
         image: c.image,
       }));
 
-      await api.createOrder(
+      const createdOrder = await api.createOrder(
         {
-          username: shippingName || user?.username || "Customer",
-          phone: shippingPhone,
+          username: shippingName.trim() || user?.username || "Guest Customer",
+          email: !isAuthenticated ? shippingEmail.trim() || undefined : undefined,
+          phone: shippingPhone.trim(),
           address: shippingAddress.trim(),
           paymentMethod,
           items: orderItems,
@@ -160,9 +192,18 @@ function CartContent() {
         authToken
       );
 
-      await refreshCartCount();
-      toast.success("Order placed successfully! Thank you for ordering with Hawkeye Vision.");
-      router.push("/orders?success=1");
+      if (isAuthenticated) {
+        await refreshCartCount();
+        toast.success("Order placed successfully! Thank you for ordering with Hawkeye Vision.");
+        router.push("/orders?success=1");
+      } else {
+        clearGuestCart();
+        setCartItems([]);
+        setIsCheckingOut(false);
+        await refreshCartCount();
+        setGuestOrder(createdOrder);
+        toast.success("Order placed successfully! Thank you for ordering with Hawkeye Vision.");
+      }
     } catch (err: unknown) {
       const error = err as Error;
       toast.error(error.message || "Failed to place order.");
@@ -179,6 +220,68 @@ function CartContent() {
           <div className="h-8 w-48 rounded bg-blue-100" />
           <div className="h-40 rounded-3xl bg-white border border-blue-100" />
           <div className="h-40 rounded-3xl bg-white border border-blue-100" />
+        </div>
+      </div>
+    );
+  }
+
+  if (guestOrder) {
+    return (
+      <div className="min-h-screen bg-slate-50 px-4 pt-32 pb-24 text-slate-900 sm:px-6 sm:pt-40 md:pt-48">
+        <div className="mx-auto max-w-2xl rounded-3xl border border-emerald-200 bg-white p-8 shadow-[0_12px_36px_rgba(8,31,77,0.08)] sm:p-12">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-700">
+            ✓
+          </div>
+          <h1 className="mt-4 text-center text-2xl font-bold text-[#081F4D] sm:text-3xl">
+            Order Placed Successfully!
+          </h1>
+          <p className="mt-2 text-center text-sm text-slate-600">
+            Thank you for ordering with Hawkeye Vision. Our team will contact you shortly to confirm dispatch.
+          </p>
+
+          <div className="mt-8 space-y-3 rounded-2xl border border-blue-100 bg-slate-50 p-5 text-sm">
+            <div className="flex justify-between">
+              <span className="text-slate-500">Order ID</span>
+              <span className="font-bold text-[#081F4D]">#{guestOrder.id}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Recipient</span>
+              <span className="font-semibold text-slate-800">{guestOrder.username}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Phone</span>
+              <span className="font-semibold text-slate-800">{guestOrder.phone}</span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="shrink-0 text-slate-500">Address</span>
+              <span className="text-right font-medium text-slate-800">{guestOrder.address}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Payment Method</span>
+              <span className="font-semibold text-slate-800">{guestOrder.payment_method}</span>
+            </div>
+            <div className="flex justify-between border-t border-slate-200 pt-3 text-base">
+              <span className="font-bold text-[#081F4D]">Total Amount</span>
+              <span className="font-extrabold text-[#081F4D]">
+                ₹{Number(guestOrder.total_amount).toLocaleString("en-IN")}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <Link
+              href="/products"
+              className="rounded-full bg-[#081F4D] px-8 py-3 text-center text-sm font-bold text-white shadow-md transition hover:bg-[#0A2660]"
+            >
+              Continue Shopping
+            </Link>
+            <Link
+              href="/contact"
+              className="rounded-full border border-blue-200 bg-blue-50/70 px-8 py-3 text-center text-sm font-bold text-[#081F4D] transition hover:bg-blue-100"
+            >
+              Contact Support
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -361,11 +464,27 @@ function CartContent() {
                       <input
                         type="text"
                         required
+                        placeholder="Full name"
                         value={shippingName}
                         onChange={(e) => setShippingName(e.target.value)}
                         className="mt-1 w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs text-white placeholder-blue-200/50 focus:border-white focus:bg-white/15 focus:outline-none"
                       />
                     </div>
+
+                    {!isAuthenticated && (
+                      <div>
+                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80">
+                          Email (Optional)
+                        </label>
+                        <input
+                          type="email"
+                          placeholder="you@example.com"
+                          value={shippingEmail}
+                          onChange={(e) => setShippingEmail(e.target.value)}
+                          className="mt-1 w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs text-white placeholder-blue-200/50 focus:border-white focus:bg-white/15 focus:outline-none"
+                        />
+                      </div>
+                    )}
 
                     <div>
                       <label className="block text-[11px] font-semibold uppercase tracking-wider text-blue-200/80">
@@ -442,19 +561,17 @@ function CartContent() {
 
 export default function CartPage() {
   return (
-    <ProtectedRoute>
-      <Suspense
-        fallback={
-          <div className="min-h-screen bg-slate-50 px-4 pt-32 pb-24 text-slate-900 sm:pt-40">
-            <div className="mx-auto max-w-5xl animate-pulse space-y-6">
-              <div className="h-8 w-48 rounded bg-blue-100" />
-              <div className="h-40 rounded-3xl bg-white border border-blue-100" />
-            </div>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 px-4 pt-32 pb-24 text-slate-900 sm:pt-40">
+          <div className="mx-auto max-w-5xl animate-pulse space-y-6">
+            <div className="h-8 w-48 rounded bg-blue-100" />
+            <div className="h-40 rounded-3xl bg-white border border-blue-100" />
           </div>
-        }
-      >
-        <CartContent />
-      </Suspense>
-    </ProtectedRoute>
+        </div>
+      }
+    >
+      <CartContent />
+    </Suspense>
   );
 }

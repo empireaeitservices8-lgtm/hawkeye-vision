@@ -15,6 +15,7 @@ import {
   type MotionValue,
 } from "framer-motion";
 import { api, getImageUrl, Product } from "@/lib/api";
+import { addToGuestCart } from "@/lib/guestCart";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import Pagination from "@/components/Pagination";
@@ -215,7 +216,7 @@ function Hero() {
 
 function ProductCard({ product }: { product: Product }) {
   const router = useRouter();
-  const { user, refreshCartCount } = useAuth();
+  const { user, token, refreshCartCount } = useAuth();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -226,20 +227,16 @@ function ProductCard({ product }: { product: Product }) {
     e.stopPropagation();
     e.preventDefault();
 
-    if (!user) {
-      toast.error("Please sign in to add items to your cart", {
-        description: "Login with your customer account to place orders.",
-        action: {
-          label: "Login",
-          onClick: () => router.push(`/login?redirect=/products/${product.id}`),
-        },
-      });
-      return;
-    }
+    const savedToken =
+      token || (typeof window !== "undefined" ? localStorage.getItem("hawkeye_token") : null);
 
     try {
       setAdding(true);
-      await api.addToCart(product.id, 1);
+      if (user || savedToken) {
+        await api.addToCart(product.id, 1, savedToken || undefined);
+      } else {
+        addToGuestCart(product, 1);
+      }
       await refreshCartCount();
       setAdded(true);
       toast.success(`"${product.name}" added to cart successfully!`, {

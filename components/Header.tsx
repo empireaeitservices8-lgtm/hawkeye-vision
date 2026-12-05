@@ -20,7 +20,7 @@ export default function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [userDropdown, setUserDropdown] = useState(false);
-const { user, token, cartCount, logout, loading: authLoading } = useAuth();
+const { user, cartCount, logout } = useAuth();
 
   // Close menus whenever route changes
   useEffect(() => {
@@ -30,22 +30,6 @@ const { user, token, cartCount, logout, loading: authLoading } = useAuth();
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : Boolean(pathname?.startsWith(href));
-
- const handleCartClick = (e: React.MouseEvent) => {
-  if (authLoading) {
-    // Still loading authentication state; prevent navigation.
-    e.preventDefault();
-    return;
-  }
-  // Use token or user presence to determine login status.
-  if (!token && !user) {
-    e.preventDefault();
-    toast.error("Please sign in to view your cart.", {
-      description: "Log in with your account to view your cart and place orders.",
-    });
-    router.push("/login");
-  }
-}
 
 
 
@@ -98,7 +82,6 @@ const { user, token, cartCount, logout, loading: authLoading } = useAuth();
             {user?.role !== 'admin' && (
   <Link
     href="/cart"
-    onClick={handleCartClick}
     aria-label="Cart"
     className="relative shrink-0 flex items-center p-1.5 md:p-2 text-slate-700 transition hover:text-[#081F4D]"
   >
@@ -271,7 +254,6 @@ const { user, token, cartCount, logout, loading: authLoading } = useAuth();
           <div className="ml-auto flex items-center md:hidden">
             <Link
               href="/cart"
-              onClick={handleCartClick}
               aria-label="Cart"
               className="relative flex items-center px-2.5 py-2 text-slate-700"
             >
