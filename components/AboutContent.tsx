@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { api } from "@/lib/api";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -283,18 +284,33 @@ function Supply() {
 
 function BrandsAndCta() {
   const reduce = useReduce();
+  const [brandsList, setBrandsList] = useState<string[]>(BRANDS);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 
+  useEffect(() => {
+    let mounted = true;
+    api
+      .getAllBrands()
+      .then((list) => {
+        if (!mounted || !Array.isArray(list) || list.length === 0) return;
+        setBrandsList(list.map((b) => b.name));
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   // Roll to the next brand every couple of seconds
   useEffect(() => {
-    if (reduce || paused) return;
+    if (reduce || paused || brandsList.length === 0) return;
     const id = setInterval(
-      () => setActive((i) => (i + 1) % BRANDS.length),
+      () => setActive((i) => (i + 1) % brandsList.length),
       2200
     );
     return () => clearInterval(id);
-  }, [reduce, paused]);
+  }, [reduce, paused, brandsList.length]);
 
   return (
     <section className="overflow-hidden bg-white px-6 py-28 text-slate-900 md:py-36">
@@ -319,14 +335,14 @@ function BrandsAndCta() {
           <div className="h-[1.25em] flex-1 overflow-hidden text-5xl font-bold tracking-tight text-[#081F4D] sm:text-7xl md:text-8xl">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key={BRANDS[active]}
+                key={brandsList[active] || brandsList[0]}
                 initial={reduce ? false : { y: "100%", opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 exit={reduce ? undefined : { y: "-100%", opacity: 0 }}
                 transition={{ duration: 0.45, ease: EASE }}
                 className="whitespace-nowrap leading-[1.25]"
               >
-                {BRANDS[active]}
+                {brandsList[active] || brandsList[0]}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -340,7 +356,7 @@ function BrandsAndCta() {
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
-          {BRANDS.map((name, i) => (
+          {brandsList.map((name, i) => (
             <button
               key={name}
               type="button"

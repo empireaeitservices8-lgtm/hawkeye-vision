@@ -98,6 +98,14 @@ export type DeliverySettings = {
   updated_at?: string;
 };
 
+export type Brand = {
+  id: number;
+  name: string;
+  logo: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
 export type Order = {
   id: number;
   user_email: string;
@@ -439,6 +447,36 @@ export const api = {
       res,
       "Failed to update delivery charges"
     );
+  },
+
+  // Brands
+  async getAllBrands() {
+    const res = await fetch(`${API_BASE_URL}/brands`, {
+      headers: TUNNEL_HEADER,
+      cache: "no-store",
+    });
+    return handleResponse<Brand[]>(res, "Failed to fetch brands");
+  },
+
+  async addBrand(formData: FormData, token?: string) {
+    const currentToken =
+      token || (typeof window !== "undefined" ? localStorage.getItem("hawkeye_token") : null);
+    const headers: Record<string, string> = { ...TUNNEL_HEADER };
+    if (currentToken) headers.Authorization = `Bearer ${currentToken}`;
+    const res = await fetch(`${API_BASE_URL}/brands/add`, {
+      method: "POST",
+      headers,
+      body: formData,
+    });
+    return handleResponse<Brand>(res, "Failed to add brand");
+  },
+
+  async deleteBrand(id: string | number, token?: string) {
+    const res = await fetch(`${API_BASE_URL}/brands/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(token),
+    });
+    return handleResponse<{ message: string }>(res, "Failed to delete brand");
   },
 
   async getAllUsers(token?: string) {

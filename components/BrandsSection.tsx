@@ -3,9 +3,12 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
+import { api, getImageUrl } from "@/lib/api";
 
-// Put logos in /public/brands/ (png, svg or webp; update the extension below)
-const BRANDS = [
+type BrandItem = { id?: number; name: string; logo: string };
+
+// Default fallback logos in /public/brands/
+const DEFAULT_BRANDS: BrandItem[] = [
   { name: "Hikvision", logo: "/brands/hikvision.png" },
   { name: "CP Plus", logo: "/brands/cp-plus.png" },
   { name: "TP-Link", logo: "/brands/tp-link.webp" },
@@ -23,7 +26,7 @@ function BrandCard({
   flipped,
   instant,
 }: {
-  brand: (typeof BRANDS)[number];
+  brand: BrandItem;
   flipped: boolean;
   instant: boolean;
 }) {
@@ -42,14 +45,15 @@ function BrandCard({
         {/* Front: logo */}
         <div className="absolute inset-0 rounded-2xl border border-blue-100 bg-white shadow-sm [backface-visibility:hidden]">
           {broken ? (
-            <span className="grid h-full place-items-center text-xl font-bold text-[#081F4D]">
+            <span className="grid h-full place-items-center px-3 text-center text-xl font-bold text-[#081F4D]">
               {brand.name}
             </span>
           ) : (
             <Image
-              src={brand.logo}
+              src={getImageUrl(brand.logo)}
               alt={brand.name}
               fill
+              unoptimized
               sizes="(min-width: 768px) 18vw, 45vw"
               className="object-contain p-6 sm:p-8"
               onError={() => setBroken(true)}
@@ -71,31 +75,51 @@ export default function BrandsSection() {
   const inView = useInView(ref, { once: true, margin: "-120px" });
   const reduce = useReducedMotion() ?? false;
 
+  const [brands, setBrands] = useState<BrandItem[]>(DEFAULT_BRANDS);
   // Every card starts on its back face, then flips to the logo in sequence
   const [flipped, setFlipped] = useState<boolean[]>(() =>
-    BRANDS.map(() => true)
+    DEFAULT_BRANDS.map(() => true)
   );
 
   useEffect(() => {
+    let active = true;
+    api
+      .getAllBrands()
+      .then((list) => {
+        if (!active || !Array.isArray(list) || list.length === 0) return;
+        setBrands(list);
+        setFlipped((prev) =>
+          list.map((_, i) => (i < prev.length ? prev[i] : false))
+        );
+      })
+      .catch(() => {
+        // Keep fallback brands if backend is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!inView) return;
-    const timers = BRANDS.map((_, i) =>
+    const timers = brands.map((_, i) =>
       setTimeout(
         () => setFlipped((p) => p.map((v, j) => (j === i ? false : v))),
         reduce ? 0 : i * 100
       )
     );
     return () => timers.forEach(clearTimeout);
-  }, [inView, reduce]);
+  }, [inView, reduce, brands.length]);
 
   // After the intro, keep flipping random cards to show the brand name
   useEffect(() => {
-    if (!inView || reduce) return;
+    if (!inView || reduce || brands.length === 0) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
     let interval: ReturnType<typeof setInterval> | undefined;
 
     const start = setTimeout(() => {
       interval = setInterval(() => {
-        const i = Math.floor(Math.random() * BRANDS.length);
+        const i = Math.floor(Math.random() * brands.length);
         setFlipped((p) => p.map((v, j) => (j === i ? true : v)));
         timers.push(
           setTimeout(
@@ -111,7 +135,7 @@ export default function BrandsSection() {
       if (interval) clearInterval(interval);
       timers.forEach(clearTimeout);
     };
-  }, [inView, reduce]);
+  }, [inView, reduce, brands.length]);
 
   return (
     <section className="bg-slate-50 px-6 py-28 text-slate-900">
@@ -133,11 +157,11 @@ export default function BrandsSection() {
           ref={ref}
           className="mt-16 grid grid-cols-2 gap-4 md:grid-cols-5"
         >
-          {BRANDS.map((brand, i) => (
+          {brands.map((brand, i) => (
             <BrandCard
-              key={brand.name}
+              key={brand.id ?? brand.name}
               brand={brand}
-              flipped={flipped[i]}
+              flipped={flipped[i] ?? false}
               instant={reduce}
             />
           ))}

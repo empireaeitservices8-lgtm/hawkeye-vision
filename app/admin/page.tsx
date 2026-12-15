@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   api,
+  Brand,
   getImageUrl,
   Order,
   OrderItem,
@@ -48,7 +49,7 @@ const BRANDS = [
   "eSSL",
 ];
 
-type AdminTab = "products" | "active_orders" | "orders" | "users";
+type AdminTab = "products" | "active_orders" | "orders" | "users" | "brands";
 
 function AdminProductImage({ src, alt, brand }: { src: string; alt: string; brand: string }) {
   const [error, setError] = useState(false);
@@ -179,6 +180,20 @@ function AdminDashboardContent() {
   const [insideKeralaCharge, setInsideKeralaCharge] = useState("50");
   const [outsideKeralaCharge, setOutsideKeralaCharge] = useState("90");
   const [savingDelivery, setSavingDelivery] = useState(false);
+
+  /* =========================
+     BRANDS STATE
+  ========================= */
+
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [brandsLoading, setBrandsLoading] = useState(false);
+  const [brandModalOpen, setBrandModalOpen] = useState(false);
+  const [bName, setBName] = useState("");
+  const [bLogoFile, setBLogoFile] = useState<File | null>(null);
+  const [bLogoPreview, setBLogoPreview] = useState<string | null>(null);
+  const [brandSubmitting, setBrandSubmitting] = useState(false);
+  const [brandFormError, setBrandFormError] = useState<string | null>(null);
+  const [deletingBrandId, setDeletingBrandId] = useState<number | null>(null);
 
   /* =========================
      USERS STATE
@@ -317,6 +332,84 @@ function AdminDashboardContent() {
     }
   };
 
+  /* =========================
+     FETCH & MANAGE BRANDS
+  ========================= */
+
+  const fetchBrands = async () => {
+    if (user?.role !== "admin") return;
+
+    try {
+      setBrandsLoading(true);
+      const data = await api.getAllBrands();
+      setBrands(data);
+    } catch (err) {
+      console.error("Failed to fetch brands:", err);
+      toast.error("Failed to load brands.");
+    } finally {
+      setBrandsLoading(false);
+    }
+  };
+
+  const handleOpenAddBrandModal = () => {
+    setBName("");
+    setBLogoFile(null);
+    setBLogoPreview(null);
+    setBrandFormError(null);
+    setBrandModalOpen(true);
+  };
+
+  const handleBrandSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBrandFormError(null);
+
+    if (!bName.trim()) {
+      setBrandFormError("Please enter a brand name.");
+      return;
+    }
+
+    if (!bLogoFile) {
+      setBrandFormError("Please select a brand logo image to upload.");
+      return;
+    }
+
+    try {
+      setBrandSubmitting(true);
+      const formData = new FormData();
+      formData.append("name", bName.trim());
+      formData.append("logo", bLogoFile);
+
+      await api.addBrand(formData);
+      toast.success(`Brand "${bName.trim()}" added successfully!`);
+      setBrandModalOpen(false);
+      await fetchBrands();
+    } catch (err: unknown) {
+      const error = err as Error;
+      setBrandFormError(error.message || "Failed to add brand.");
+      toast.error(error.message || "Failed to add brand.");
+    } finally {
+      setBrandSubmitting(false);
+    }
+  };
+
+  const handleDeleteBrand = async (brandId: number, brandName: string) => {
+    if (!confirm(`Are you sure you want to remove "${brandName}" from brands?`)) {
+      return;
+    }
+
+    try {
+      setDeletingBrandId(brandId);
+      await api.deleteBrand(brandId);
+      await fetchBrands();
+      toast.success(`Brand "${brandName}" removed.`);
+    } catch (err: unknown) {
+      const error = err as Error;
+      toast.error(error.message || "Failed to delete brand.");
+    } finally {
+      setDeletingBrandId(null);
+    }
+  };
+
   const handleSaveDeliveryCharges = async (e: React.FormEvent) => {
     e.preventDefault();
     const inside = Number(insideKeralaCharge);
@@ -354,6 +447,7 @@ function AdminDashboardContent() {
       fetchProducts();
       fetchOrders();
       fetchUsers();
+      fetchBrands();
       fetchDeliverySettings();
     }
   }, [user]);
@@ -1154,6 +1248,16 @@ function AdminDashboardContent() {
                   + Add New Product
                 </button>
               )}
+
+            {activeTab === "brands" && (
+              <button
+                type="button"
+                onClick={handleOpenAddBrandModal}
+                className="rounded-full bg-white px-6 py-2.5 text-xs font-bold text-[#081F4D] transition hover:bg-blue-50 shadow-md"
+              >
+                + Add New Brand
+              </button>
+            )}
           </div>
         </div>
 
@@ -1387,6 +1491,21 @@ function AdminDashboardContent() {
             >
               Customers (
               {users.length})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("brands");
+                setSearchFilter("");
+              }}
+              className={`rounded-full px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition shadow-sm ${
+                activeTab === "brands"
+                  ? "bg-white text-[#081F4D] shadow-md"
+                  : "bg-white/10 text-white hover:bg-white/20 border border-white/20"
+              }`}
+            >
+              Brands ({brands.length})
             </button>
           </div>
 
@@ -1933,6 +2052,87 @@ function AdminDashboardContent() {
           )}
 
         {/* =========================
+            TAB: BRANDS
+        ========================= */}
+
+        {activeTab === "brands" && (
+          <div className="mt-8 space-y-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur">
+              <div>
+                <h2 className="text-lg font-bold text-white">
+                  Partner Brands & Logos
+                </h2>
+                <p className="text-xs text-blue-100/80">
+                  Brands added here appear on the home page showcase and in the product brand dropdown.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenAddBrandModal}
+                className="self-start sm:self-auto rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#081F4D] shadow-md transition hover:bg-blue-50"
+              >
+                + Add New Brand
+              </button>
+            </div>
+
+            {brandsLoading ? (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div
+                    key={i}
+                    className="h-44 animate-pulse rounded-3xl bg-white/10 border border-white/10"
+                  />
+                ))}
+              </div>
+            ) : brands.filter((b) =>
+                !searchFilter.trim() ||
+                b.name.toLowerCase().includes(searchFilter.toLowerCase())
+              ).length === 0 ? (
+              <div className="rounded-3xl border border-blue-100 bg-white p-12 text-center text-sm text-slate-600 shadow-md">
+                No brands found. Click <strong>+ Add New Brand</strong> to add one.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {brands
+                  .filter(
+                    (b) =>
+                      !searchFilter.trim() ||
+                      b.name.toLowerCase().includes(searchFilter.toLowerCase())
+                  )
+                  .map((b) => (
+                    <div
+                      key={b.id}
+                      className="flex flex-col justify-between rounded-3xl border border-blue-100 bg-white p-4 shadow-md transition hover:shadow-xl text-slate-900"
+                    >
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
+                        <AdminProductImage
+                          src={getImageUrl(b.logo)}
+                          alt={b.name}
+                          brand={b.name}
+                        />
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-bold text-[#081F4D]">
+                          {b.name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteBrand(b.id, b.name)}
+                          disabled={deletingBrandId === b.id}
+                          className="shrink-0 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[11px] font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                        >
+                          {deletingBrandId === b.id ? "..." : "Delete"}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =========================
             PRODUCT MODAL
         ========================= */}
 
@@ -2118,7 +2318,13 @@ function AdminDashboardContent() {
                       }
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#081F4D] focus:bg-white focus:outline-none"
                     >
-                      {BRANDS.map(
+                      {Array.from(
+                        new Set([
+                          ...brands.map((b) => b.name),
+                          ...BRANDS,
+                          ...(pBrand ? [pBrand] : []),
+                        ])
+                      ).map(
                         (
                           br
                         ) => (
@@ -2259,6 +2465,102 @@ function AdminDashboardContent() {
                       : editingProduct
                         ? "Save Product"
                         : "Add Product"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* =========================
+            ADD BRAND MODAL
+        ========================= */}
+
+        {brandModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+            <div className="relative w-full max-w-md rounded-3xl border border-blue-100 bg-white p-6 shadow-2xl text-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <h2 className="text-lg font-bold text-[#081F4D]">
+                  Add New Brand
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setBrandModalOpen(false)}
+                  className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {brandFormError && (
+                <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  {brandFormError}
+                </div>
+              )}
+
+              <form onSubmit={handleBrandSubmit} className="mt-4 space-y-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Brand Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={bName}
+                    onChange={(e) => setBName(e.target.value)}
+                    placeholder="e.g. Honeywell, Bosch, Uniview"
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-900 focus:border-[#081F4D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Brand Logo *
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    required
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] || null;
+                      setBLogoFile(file);
+                      if (file) {
+                        setBLogoPreview(URL.createObjectURL(file));
+                      } else {
+                        setBLogoPreview(null);
+                      }
+                    }}
+                    className="mt-1 w-full text-xs text-slate-500 file:mr-3 file:rounded-full file:border-0 file:bg-blue-50 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-[#081F4D] hover:file:bg-blue-100"
+                  />
+
+                  {bLogoPreview && (
+                    <div className="relative mt-3 h-24 w-40 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                      <Image
+                        src={bLogoPreview}
+                        alt="Brand logo preview"
+                        fill
+                        unoptimized
+                        className="object-contain p-2"
+                        onError={() => setBLogoPreview(null)}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex gap-3 pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setBrandModalOpen(false)}
+                    className="flex-1 rounded-full border border-slate-200 py-3 text-center text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={brandSubmitting}
+                    className="flex-1 rounded-full bg-[#081F4D] py-3 text-center text-xs font-bold text-white transition hover:bg-[#0A2660] disabled:opacity-50 shadow-md"
+                  >
+                    {brandSubmitting ? "Uploading..." : "Add Brand"}
                   </button>
                 </div>
               </form>
